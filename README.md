@@ -1,13 +1,59 @@
-# Shrimp Detection
+# Shrimp Black Spot Disease Detection
 
-Shrimp detection using a custom Ultralytics YOLO model, in two independent
-front ends that share the same weights:
+Real-time detection of black spot disease in farmed shrimp, from a farm-level
+image dataset to a model running in a web app and an offline Android app.
+This repository holds the code for the paper
+[*A Novel Farm-Level Dataset and Real-Time Detection Framework for Shrimp
+Black Spot Disease*](https://ieeexplore.ieee.org/document/11679907)
+(IEEE ICCITX 2026).
 
-- **Web app** — a FastAPI service with image inference, uploaded-video
-  streaming, and live camera inference from the browser. Documented below.
-- **Android app** — Flutter, running the model on-device via TFLite with no
-  server and no network. See **[mobile_app/README.md](mobile_app/README.md)**
-  for its own setup and run instructions.
+- **Dataset**: 1,010 farm images labelled with bounding boxes in two classes,
+  `Healthy` and `Diseased`, split 707 / 202 / 101 into train / validation /
+  test, and exported in both YOLO and COCO formats.
+- **Models**: seven detectors trained and tested on the same split, image size
+  and random seeds. YOLO11n is the most accurate: **0.936 mAP@50** and
+  **0.807 mAP@50–95** on the test set (mean of three seeds).
+- **Deployment**: a FastAPI web app (images, uploaded video, live camera) and a
+  Flutter Android app that runs the same weights on-device through TFLite, with
+  no server and no network. See **[mobile_app/README.md](mobile_app/README.md)**.
+
+## Results
+
+Test split (101 images), mean ± standard deviation over seeds 0, 1 and 2:
+
+| Model | Precision | Recall | mAP@50 | mAP@50–95 |
+| --- | ---: | ---: | ---: | ---: |
+| **YOLO11n** | **0.911 ± 0.023** | **0.891 ± 0.019** | **0.936 ± 0.002** | **0.807 ± 0.007** |
+| YOLOv8n | 0.900 ± 0.013 | 0.880 ± 0.020 | 0.926 ± 0.004 | 0.793 ± 0.018 |
+| YOLOv8s | 0.900 ± 0.027 | 0.879 ± 0.006 | 0.923 ± 0.003 | 0.788 ± 0.021 |
+| YOLO11s | 0.895 ± 0.019 | 0.875 ± 0.025 | 0.921 ± 0.018 | 0.782 ± 0.048 |
+| RT-DETR-L | 0.877 ± 0.013 | 0.861 ± 0.017 | 0.901 ± 0.019 | 0.785 ± 0.022 |
+| EfficientDet-D0 | — | — | 0.896 ± 0.006 | 0.685 ± 0.011 |
+| Faster R-CNN ResNet50-FPN v2 | — | — | 0.865 ± 0.009 | 0.697 ± 0.009 |
+
+Precision and recall for EfficientDet and Faster R-CNN were counted at a 0.001
+score threshold (almost every box kept), so they are not comparable with the
+Ultralytics numbers and are left out; mAP is comparable across all seven.
+Per-run YOLO results are in
+[`training_notebooks/test_summary_per_run_yolo.csv`](training_notebooks/test_summary_per_run_yolo.csv).
+
+### Evaluation protocol
+
+- One train / validation / test split, exported from the same Roboflow project
+  for every model.
+- Same image size (512), same maximum epochs (150) and the same three seeds;
+  results are reported per run and as mean ± std.
+- The checkpoint is chosen on validation mAP@50–95; the test split is scored
+  only after that choice.
+
+### Deployment checks
+
+- `scripts/verify_tflite.py` cross-checks the exported TFLite model against the
+  PyTorch weights on the same images.
+- The Flutter app has unit tests for its letterbox and NMS maths and an
+  integration test that runs the real model on a device.
+- `scripts/benchmark_model.py` and `scripts/benchmark_api.py` measure model and
+  end-to-end API latency.
 
 ## Repository structure
 
@@ -180,27 +226,6 @@ python scripts/benchmark_api.py --image path/to/image.jpg --num-requests 100
 
 Benchmark CSV files are written to `runs/benchmarks/` and are ignored by Git.
 
-## Push to GitHub
+## Contact
 
-Push the **`shrimp-detection` folder**, because this folder contains `.git`,
-`README.md`, the application, model, scripts, and Git configuration:
-
-```bash
-cd /Users/huybui/Desktop/shrimp/shrimp-detection
-git add .
-git commit -m "chore: standardize project structure"
-git push origin main
-```
-
-The current remote still points to `AmadasResearchGroup/Talent`. Rename that
-repository to `shrimp-detection` in GitHub Settings, then update the local URL if
-GitHub does not redirect it automatically:
-
-```bash
-git remote set-url origin https://github.com/AmadasResearchGroup/shrimp-detection.git
-```
-
-Do not push the parent `shrimp` folder. Dataset ZIP files, PDFs, uploads, logs,
-cache files, and benchmark outputs are excluded from Git.
-
-For questions, please contact huybm.ds@gmail.com.
+For questions, please contact Bui Minh Huy at huybm.ds@gmail.com.
