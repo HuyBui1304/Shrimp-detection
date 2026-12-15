@@ -43,8 +43,8 @@ Per-run YOLO results are in
   for every model.
 - Same image size (512), same maximum epochs (150) and the same three seeds;
   results are reported per run and as mean ± std.
-- The checkpoint is chosen on validation mAP@50–95; the test split is scored
-  only after that choice.
+- The checkpoint is chosen on the validation split (by mAP, mainly
+  mAP@50–95); the test split is scored only after that choice.
 
 ### Deployment checks
 
